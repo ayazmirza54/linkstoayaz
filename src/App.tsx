@@ -273,29 +273,29 @@ function App() {
       </header>
 
       <div className="shell">
-        <figure className="hero reveal">
-          <img
-            src={hero}
-            srcSet={`${heroSmall} 836w, ${hero} 1672w`}
-            sizes="(min-width: 1212px) 1180px, calc(100vw - 32px)"
-            width={1672}
-            height={941}
-            fetchPriority="high"
-            alt="Pixel-art illustration of Ayaz leaning back at his desk at night, a laptop glowing beside a lamp and a stack of books labelled Dev, AI, Cloud, Linux and DevOps, under the title Links to Ayaz — all my links, one place."
-          />
-          <span className="hero__lamp" aria-hidden="true" />
-          <span className="hero__stars" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
-          <div className="hero__spots" aria-hidden="true">
-            {heroSpots.map((s, i) => {
-              const style = { left: `${s.left}%`, top: `${s.top}%`, width: `${s.width}%`, height: `${s.height}%` };
-              return s.href
-                ? <a key={i} className="spot" href={s.href} tabIndex={-1} title={s.label} style={style} {...ext} />
-                : <button key={i} type="button" className="spot" tabIndex={-1} title={s.label} style={style} onClick={copyPageLink} data-sfx="blip" />;
-            })}
-          </div>
-        </figure>
-
         <div className="layout">
+          <figure className="hero reveal">
+            <img
+              src={hero}
+              srcSet={`${heroSmall} 836w, ${hero} 1672w`}
+              sizes="(min-width: 1212px) 788px, (min-width: 960px) calc(100vw - 424px), calc(100vw - 32px)"
+              width={1672}
+              height={941}
+              fetchPriority="high"
+              alt="Pixel-art illustration of Ayaz leaning back at his desk at night, a laptop glowing beside a lamp and a stack of books labelled Dev, AI, Cloud, Linux and DevOps, under the title Links to Ayaz — all my links, one place."
+            />
+            <span className="hero__lamp" aria-hidden="true" />
+            <span className="hero__stars" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
+            <div className="hero__spots" aria-hidden="true">
+              {heroSpots.map((s, i) => {
+                const style = { left: `${s.left}%`, top: `${s.top}%`, width: `${s.width}%`, height: `${s.height}%` };
+                return s.href
+                  ? <a key={i} className="spot" href={s.href} tabIndex={-1} title={s.label} style={style} {...ext} />
+                  : <button key={i} type="button" className="spot" tabIndex={-1} title={s.label} style={style} onClick={copyPageLink} data-sfx="blip" />;
+              })}
+            </div>
+          </figure>
+
           <aside className="profile card reveal" style={stagger(1)} aria-labelledby="name">
             <div className="profile__top">
               <span className="avatar">
