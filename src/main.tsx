@@ -1,15 +1,15 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App.tsx';
-import './index.css';
 import { Analytics } from '@vercel/analytics/react';
- 
+import App from './App.tsx';
+import { installInteractions } from './interactions';
+import './index.css';
+
+installInteractions();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <><App />
-    <Analytics /></>
-  </StrictMode>
+    <App />
+    <Analytics />
+  </StrictMode>,
 );
-
-
