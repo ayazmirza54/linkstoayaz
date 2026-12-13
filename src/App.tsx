@@ -1,3 +1,5 @@
+import { entries, groups, type Group, type Entry } from './directory';
+import { loadPersonal, parsePersonal, personalKey } from './personal';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ArrowUpRight,
@@ -27,9 +29,6 @@ import { isMusicOn, isPlaying, setMusic, subscribe } from './music';
 const EMAIL = 'ayazmirza54@gmail.com';
 
 type Icon = typeof Github;
-type Group = 'Sites' | 'AI' | 'Dev tools' | 'Web & fun' | 'Elsewhere';
-type Entry = { title: string; description: string; href: string; group: Group };
-
 const socials: { label: string; href: string; icon: Icon }[] = [
   { label: 'GitHub', href: 'https://github.com/ayazmirza54', icon: Github },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/ayazmirza54/', icon: Linkedin },
@@ -46,38 +45,6 @@ const heroSpots: { label: string; href?: string; left: number; top: number; widt
   { label: 'X', href: 'https://x.com/ayazmirza54', left: 80.8, top: 51.4, width: 4.2, height: 7.4 },
   { label: 'Copy page link', left: 86.8, top: 51.4, width: 4.2, height: 7.4 },
   { label: 'Copy page link', left: 62.8, top: 42.8, width: 27.4, height: 5.6 },
-];
-
-const groups: Group[] = ['Sites', 'AI', 'Dev tools', 'Web & fun', 'Elsewhere'];
-
-const entries: Entry[] = [
-  { title: 'ayazmirza.dev', description: 'Data engineering portfolio — ETL work, cloud and credentials', href: 'https://ayazmirza.dev/', group: 'Sites' },
-  { title: 'Drive my portfolio', description: 'Steer a small car around a world of my work', href: 'https://game.ayazmirza54.in/', group: 'Sites' },
-  { title: 'ayaz.oss', description: 'Open-source tools for data & engineering', href: 'https://oss.ayazmirza54.in/', group: 'Sites' },
-  { title: 'WebGold', description: 'A searchable directory of developer tools I rely on', href: 'https://webgold.ayazmirza54.in/', group: 'Sites' },
-
-  { title: 'QuerySmith', description: 'AI assistant for writing SQL queries', href: 'https://query-smith.streamlit.app/', group: 'AI' },
-  { title: 'Gen-a-mail', description: 'AI assistant for drafting email messages', href: 'https://gen-email-agent-ai.streamlit.app/', group: 'AI' },
-  { title: 'Text to Content AI', description: 'Generate content from a simple text prompt', href: 'https://texttocontentai.vercel.app/', group: 'AI' },
-  { title: 'IntelliSketch', description: 'AI-powered drawing and maths sketch companion', href: 'https://intellisketch.vercel.app/', group: 'AI' },
-  { title: 'Chat2PDF', description: 'Conversational PDF assistant built with Gemini', href: 'https://chat2pdf-using-gemini.streamlit.app/', group: 'AI' },
-  { title: 'StudySensei', description: 'Turn topics into quizzes with Gemini AI', href: 'https://studysensei.vercel.app/', group: 'AI' },
-  { title: 'WebSearch AI', description: 'An AI-assisted web search experiment', href: 'https://websearchai.streamlit.app/', group: 'AI' },
-  { title: 'Text/Code Utils.AI', description: 'Google Gemini API competition entry', href: 'https://ai.google.dev/competition/projects/text-code-utilsai', group: 'AI' },
-
-  { title: 'linux.manual', description: 'Every Linux command, offline — with topic guides and shell tips', href: 'https://linuxmanual.vercel.app/', group: 'Dev tools' },
-  { title: 'Nightshift', description: 'A catalog of terminal apps with install commands per OS', href: 'https://nightshift-hazel.vercel.app/', group: 'Dev tools' },
-  { title: 'UnixBot', description: 'A practical chatbot for Unix commands', href: 'https://unix-bot.streamlit.app/', group: 'Dev tools' },
-  { title: 'DevOps Script Generator', description: 'Generate Docker, Terraform and Ansible scripts', href: 'https://devopslab.streamlit.app/', group: 'Dev tools' },
-  { title: 'EC2 Manager TUI', description: 'Terminal-based AWS EC2 instance manager', href: 'https://github.com/ayazmirza54/ec2-manager-tui', group: 'Dev tools' },
-
-  { title: 'AI Gadgets', description: 'A curated marketplace for AI tools', href: 'https://www.aigadgets.show/', group: 'Web & fun' },
-  { title: 'Movie Finder', description: 'Browse films using The Movie Database API', href: 'https://movie-finder-lake-six.vercel.app/', group: 'Web & fun' },
-  { title: 'Rock Paper Scissors', description: 'A browser game built for a quick break', href: 'https://rock-paper-scrissors.netlify.app/', group: 'Web & fun' },
-
-  { title: 'Google Developer Profile', description: 'g.dev/ayazmirza54', href: 'https://g.dev/ayazmirza54', group: 'Elsewhere' },
-  { title: 'Skills archive', description: 'Earlier portfolio — skills', href: 'https://ayazmirza.vercel.app#skills', group: 'Elsewhere' },
-  { title: 'Experience archive', description: 'Earlier portfolio — work experience', href: 'https://ayazmirza.vercel.app#workexp', group: 'Elsewhere' },
 ];
 
 type Theme = 'light' | 'dark';
@@ -159,6 +126,8 @@ function App() {
   const [theme, toggleTheme] = useTheme();
   const time = useLucknowTime();
   const [filter, setFilter] = useState<'All' | Group>('All');
+  const [personal, setPersonal] = useState<Entry[]>(loadPersonal);
+  const [fileError, setFileError] = useState('');
   const [query, setQuery] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -193,14 +162,39 @@ function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  async function importLinks(file: File) {
+    try {
+      const next = parsePersonal(await file.text());
+      localStorage.setItem(personalKey, JSON.stringify(next));
+      setPersonal(next);
+      setFileError('');
+      setQuery('');
+      setFilter('Personal');
+    } catch {
+      setFileError('Could not save links. Check the JSON file and browser storage permissions.');
+    }
+  }
+
+  function forgetLinks() {
+    try {
+      localStorage.removeItem(personalKey);
+      setPersonal([]);
+      setFileError('');
+      reset();
+    } catch {
+      setFileError('Could not clear browser storage.');
+    }
+  }
+
+  const directory = filter === 'Personal' ? personal : entries;
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return entries.filter(
+    return directory.filter(
       (e) =>
         (filter === 'All' || e.group === filter) &&
-        (!q || `${e.title} ${e.description} ${e.group} ${hostOf(e.href)}`.toLowerCase().includes(q)),
+        (!q || `${e.title} ${e.description} ${e.group} ${e.href}`.toLowerCase().includes(q)),
     );
-  }, [filter, query]);
+  }, [filter, query, directory]);
   const shownCount = useCountUp(visible.length);
 
   const copyPageLink = async () => {
@@ -354,8 +348,8 @@ function App() {
           <main id="index" className="index" aria-labelledby="index-title">
             <div className="index__head reveal" style={stagger(2)}>
               <h2 id="index-title"><span className="prompt" aria-hidden="true">&gt;</span> links<span className="cursor" aria-hidden="true">_</span></h2>
-              <span className="count" aria-label={`${visible.length} of ${entries.length} links shown`}>
-                {String(shownCount).padStart(2, '0')}/{entries.length}
+              <span className="count" aria-label={`${visible.length} of ${directory.length} links shown`}>
+                {String(shownCount).padStart(2, '0')}/{directory.length}
               </span>
             </div>
 
@@ -377,29 +371,44 @@ function App() {
                   : <kbd className="kbd" aria-hidden="true">/</kbd>}
               </label>
               <div className="tabs" role="group" aria-label="Filter by section">
-                {(['All', ...groups] as const).map((g) => (
+                {(['All', ...groups] as const).filter(g => g !== 'Personal' || personal.length > 0).map((g) => (
                   <button key={g} type="button" className="tab" data-group={g} aria-pressed={filter === g} onClick={() => setFilter(g)} data-sfx="tick">
                     {g}
-                    <span className="tab__n">{g === 'All' ? entries.length : entries.filter((e) => e.group === g).length}</span>
+                    <span className="tab__n">{g === 'Personal' ? personal.length : g === 'All' ? entries.length : entries.filter((e) => e.group === g).length}</span>
                   </button>
                 ))}
               </div>
             </div>
 
+            <details className="personal">
+              <summary>Personal links · {personal.length ? personal.length + ' saved here' : 'Import JSON'}</summary>
+              <p>Saved only in this browser. Anyone using this browser profile can see them. Importing replaces your saved list.</p>
+              <input type="file" accept=".json,application/json" aria-label="Import personal links" onChange={event => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) void importLinks(file);
+              }} />
+              {personal.length > 0 && <>
+                <button type="button" onClick={() => { setQuery(''); setFilter('Personal'); }}>View personal links</button>
+                <button type="button" onClick={forgetLinks}>Clear saved links</button>
+              </>}
+              {fileError && <p role="alert">{fileError}</p>}
+            </details>
+
             {groups.map((g) => {
               const items = visible.filter((e) => e.group === g);
               if (!items.length) return null;
               return (
-                <section key={g} className="group" data-group={g} aria-labelledby={`g-${g}`}>
+                <section key={g} className="group" data-group={g} aria-labelledby={`g-${g.replace(/ /g, '-')}`}>
                   <div className="group__head">
-                    <h3 id={`g-${g}`}>{g}</h3>
+                    <h3 id={`g-${g.replace(/ /g, '-')}`}>{g}</h3>
                     <span>{items.length}</span>
                   </div>
                   <ol className="entries">
                     {items.map((e) => {
                       n += 1;
                       return (
-                        <li key={e.title} style={stagger(n)}>
+                        <li key={e.href} style={stagger(n)}>
                           <a className="entry" href={e.href} {...ext}>
                             <span className="entry__top">
                               <span className="entry__no" aria-hidden="true">{String(n).padStart(2, '0')}</span>

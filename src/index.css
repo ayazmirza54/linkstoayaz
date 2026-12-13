@@ -457,3 +457,17 @@ kbd, .kbd {
   }
   .hero__stars { display: none; }
 }
+
+[data-group='Writing'] { --g: var(--g-sites); }
+[data-group='Repositories'] { --g: var(--g-web); }
+[data-group='Forks'] { --g: var(--g-dev); }
+[data-group='Personal'] { --g: var(--g-else); }
+.entry { overflow-wrap: anywhere; }
+.personal { color: var(--muted); font-size: 14px; margin: 8px 0 20px; }
+.personal summary { cursor: pointer; width: fit-content; padding: 6px 0; }
+.personal summary:hover, .personal[open] summary { color: var(--violet); }
+.personal input { display: block; max-width: 100%; }
+.personal button, .personal input::file-selector-button {
+  background: var(--surface); color: var(--text); cursor: pointer; font: inherit;
+  border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin: 6px 8px 0 0;
+}
