@@ -12,6 +12,13 @@ import {
   Link2,
   Mail,
   Moon,
+  Pin,
+  Briefcase,
+  Database,
+  UserRound,
+  CodeXml,
+  Gamepad2,
+  GitBranch,
   Search,
   Share2,
   Sun,
@@ -25,6 +32,12 @@ import hero from './assets/hero-1672.webp';
 import heroSmall from './assets/hero-836.webp';
 import { isSoundOn, setSound, sfx } from './sfx';
 import { isMusicOn, isPlaying, setMusic, subscribe } from './music';
+
+const pinIcons: Record<string, typeof Github> = {
+  Portfolio: Briefcase, 'ayazmirza.dev': Database, 'ayazmirza.me': UserRound, 'ayazmirza.tech': CodeXml,
+  Interactive: Gamepad2, 'Open source': GitBranch, GitHub: Github, LinkedIn: Linkedin,
+};
+const pinned = entries.filter((e): e is Entry & { pinned: string } => Boolean(e.pinned));
 
 const EMAIL = 'ayazmirza54@gmail.com';
 
@@ -192,7 +205,7 @@ function App() {
     return directory.filter(
       (e) =>
         (filter === 'All' || e.group === filter) &&
-        (!q || `${e.title} ${e.description} ${e.group} ${e.href}`.toLowerCase().includes(q)),
+        (!q || `${e.title} ${e.pinned ?? ''} ${e.description} ${e.group} ${e.href}`.toLowerCase().includes(q)),
     );
   }, [filter, query, directory]);
   const shownCount = useCountUp(visible.length);
@@ -241,7 +254,8 @@ function App() {
   };
 
   const reset = () => { setQuery(''); setFilter('All'); };
-  let n = 0; // running entry number across groups
+  const overview = filter === 'All' && !query.trim();
+  let n = overview ? pinned.length : 0; // running entry number across groups
 
   return (
     <div className="page">
@@ -289,6 +303,20 @@ function App() {
               })}
             </div>
           </figure>
+
+          <nav className="pins reveal" aria-label="Pinned links" style={stagger(1)}>
+            <div className="pins__label"><Pin size={16} aria-hidden="true" /> Pinned</div>
+            <div className="pins__grid">
+              {pinned.map(({ href, pinned: label, title }) => {
+                const Icon = pinIcons[label] ?? Pin;
+                return (
+                  <a key={href} href={href} title={title} {...ext}>
+                    <Icon size={17} aria-hidden="true" />{label}
+                  </a>
+                );
+              })}
+            </div>
+          </nav>
 
           <aside className="profile card reveal" style={stagger(1)} aria-labelledby="name">
             <div className="profile__top">
@@ -396,7 +424,7 @@ function App() {
             </details>
 
             {groups.map((g) => {
-              const items = visible.filter((e) => e.group === g);
+              const items = visible.filter((e) => e.group === g && !(overview && e.pinned));
               if (!items.length) return null;
               return (
                 <section key={g} className="group" data-group={g} aria-labelledby={`g-${g.replace(/ /g, '-')}`}>
@@ -409,9 +437,13 @@ function App() {
                       n += 1;
                       return (
                         <li key={e.href} style={stagger(n)}>
-                          <a className="entry" href={e.href} {...ext}>
+                          <a className="entry" data-pinned={!!e.pinned} href={e.href} {...ext}>
                             <span className="entry__top">
-                              <span className="entry__no" aria-hidden="true">{String(n).padStart(2, '0')}</span>
+                              {e.pinned ? (
+                                <span className="entry__pin"><Pin size={14} aria-hidden="true" /> Pinned</span>
+                              ) : (
+                                <span className="entry__no" aria-hidden="true">{String(n).padStart(2, '0')}</span>
+                              )}
                               <span className="entry__host">{hostOf(e.href)}</span>
                               <ArrowUpRight className="entry__arrow" size={17} aria-hidden="true" />
                             </span>

@@ -170,8 +170,26 @@ button { font: inherit; color: inherit; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 @media (min-width: 960px) {
   .layout { grid-template-columns: 360px minmax(0, 1fr); gap: 28px 32px; }
-  .profile { grid-column: 1; grid-row: 1 / 3; align-self: start; position: sticky; top: 84px; }
-  .hero, .index { grid-column: 2; }
+  .profile { grid-column: 1; grid-row: 1 / 4; align-self: start; position: sticky; top: 84px; }
+  .hero, .pins, .index { grid-column: 2; }
+}
+
+.pins { container-type: inline-size; }
+.pins__label, .pins a { display: flex; align-items: center; gap: 8px; }
+.pins__label { font: 700 20px var(--font-pixel); color: var(--amber); margin-bottom: 10px; }
+.pins__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@container (min-width: 510px) { .pins__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.pins a {
+  min-height: 48px; padding: 0 12px; font-size: 14px; font-weight: 600;
+  background: var(--surface); border: 2px solid var(--border); border-radius: 12px;
+  text-decoration: none; box-shadow: 3px 3px 0 var(--hard);
+}
+.pins a svg { color: var(--violet); flex-shrink: 0; }
+.pins a:first-child { color: var(--violet-ink); background: var(--violet); border-color: var(--violet); }
+.pins a:first-child svg { color: inherit; }
+.pins a:hover, .pins a:focus-visible { border-color: var(--amber); transform: translateY(-2px); }
+@container (max-width: 329px) or (510px <= width < 650px) {
+  .pins a { padding: 0 6px; gap: 5px; font-size: 12px; }
 }
 
 .reveal, .entries li {
@@ -396,6 +414,11 @@ kbd, .kbd {
   text-decoration: none;
   transition: transform var(--t-quick) var(--spring), box-shadow var(--t-quick) var(--spring), border-color var(--t-quick) ease;
 }
+.entry[data-pinned] {
+  border-color: var(--g);
+  background: color-mix(in srgb, var(--g) 8%, var(--surface));
+}
+.entry__pin { display: inline-flex; align-items: center; gap: 5px; color: var(--g); font-weight: 700; }
 .entry:hover, .entry:focus-visible { transform: translate(-3px, -3px); box-shadow: 5px 5px 0 var(--g); border-color: var(--g); }
 .entry:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--g); transition-duration: var(--t-instant); }
 .entry__top { min-width: 0; display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 12px; }

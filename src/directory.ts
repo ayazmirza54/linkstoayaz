@@ -1,11 +1,16 @@
 export const groups = ['Sites', 'AI', 'Dev tools', 'Web & fun', 'Elsewhere', 'Writing', 'Repositories', 'Forks', 'Personal'] as const;
 export type Group = typeof groups[number];
-export type Entry = { title: string; description: string; href: string; group: Group };
+export type Entry = { title: string; description: string; href: string; group: Group; pinned?: string };
 
 export const entries: Entry[] = [
-  {"group": "Sites", "title": "ayazmirza.dev", "href": "https://ayazmirza.dev/", "description": "Data engineering portfolio — ETL work, cloud and credentials"},
-  {"group": "Sites", "title": "Drive my portfolio", "href": "https://game.ayazmirza54.in/", "description": "Steer a small car around a world of my work"},
-  {"group": "Sites", "title": "ayaz.oss", "href": "https://oss.ayazmirza54.in/", "description": "Open-source tools for data & engineering"},
+  {"pinned": "Portfolio", "group": "Sites", "title": "Portfolio · Ayaz Mirza", "href": "https://www.ayazmirza54.in/", "description": "Data engineering projects, experience and credentials"},
+  {"pinned": "ayazmirza.dev", "group": "Sites", "title": "ayazmirza.dev", "href": "https://ayazmirza.dev/", "description": "Data engineering portfolio — ETL work, cloud and credentials"},
+  {"pinned": "ayazmirza.me", "group": "Sites", "title": "Ayaz Mirza · Consultant", "href": "https://ayazmirza.me/", "description": "Ayaz Mirza — Senior Consultant & Data Engineer"},
+  {"pinned": "ayazmirza.tech", "group": "Sites", "title": "Engineering meets imagination", "href": "https://www.ayazmirza.tech/", "description": "Ayaz Mirza | Engineering Meets Imagination"},
+  {"pinned": "Interactive", "group": "Sites", "title": "Drive my portfolio", "href": "https://game.ayazmirza54.in/", "description": "Steer a small car around a world of my work"},
+  {"pinned": "Open source", "group": "Sites", "title": "ayaz.oss", "href": "https://oss.ayazmirza54.in/", "description": "Open-source tools for data & engineering"},
+  {"pinned": "GitHub", "group": "Elsewhere", "title": "GitHub", "href": "https://github.com/ayazmirza54", "description": "Ayaz Mirza · @ayazmirza54"},
+  {"pinned": "LinkedIn", "group": "Elsewhere", "title": "LinkedIn", "href": "https://www.linkedin.com/in/ayazmirza54/", "description": "Ayaz Mirza · @ayazmirza54"},
   {"group": "Sites", "title": "WebGold", "href": "https://webgold.ayazmirza54.in/", "description": "A searchable directory of developer tools I rely on"},
   {"group": "AI", "title": "QuerySmith", "href": "https://query-smith.streamlit.app/", "description": "AI assistant for writing SQL queries"},
   {"group": "AI", "title": "Gen-a-mail", "href": "https://gen-email-agent-ai.streamlit.app/", "description": "AI assistant for drafting email messages"},
@@ -26,8 +31,6 @@ export const entries: Entry[] = [
   {"group": "Elsewhere", "title": "Google Developer Profile", "href": "https://g.dev/ayazmirza54", "description": "g.dev/ayazmirza54"},
   {"group": "Elsewhere", "title": "Skills archive", "href": "https://ayazmirza.vercel.app#skills", "description": "Earlier portfolio — skills"},
   {"group": "Elsewhere", "title": "Experience archive", "href": "https://ayazmirza.vercel.app#workexp", "description": "Earlier portfolio — work experience"},
-  {"group": "Elsewhere", "title": "GitHub", "href": "https://github.com/ayazmirza54", "description": "Ayaz Mirza · @ayazmirza54"},
-  {"group": "Elsewhere", "title": "LinkedIn", "href": "https://www.linkedin.com/in/ayazmirza54/", "description": "Ayaz Mirza · @ayazmirza54"},
   {"group": "Elsewhere", "title": "X", "href": "https://x.com/ayazmirza54", "description": "Ayaz Mirza · @ayazmirza54"},
   {"group": "Elsewhere", "title": "Dev.to", "href": "https://dev.to/ayazmirza54", "description": "Ayaz Mirza · @ayazmirza54"},
   {"group": "Elsewhere", "title": "Medium", "href": "https://medium.com/@ayazmirza54", "description": "Ayaz Mirza on Medium"},
@@ -43,9 +46,6 @@ export const entries: Entry[] = [
   {"group": "Writing", "title": "Text and code utilities with OpenAI", "href": "https://dev.to/ayazmirza54/text-and-code-utilities-app-using-openai-api-4m13", "description": "Article by Ayaz Mirza on DEV"},
   {"group": "Elsewhere", "title": "GitHub repositories", "href": "https://github.com/ayazmirza54?tab=repositories", "description": "Browse all public repositories"},
   {"group": "Elsewhere", "title": "Public gist", "href": "https://gist.github.com/ayazmirza54/1745586b364932473ba66dce66f79db9", "description": "Code snippet on GitHub Gist"},
-  {"group": "Sites", "title": "Portfolio · Ayaz Mirza", "href": "https://www.ayazmirza54.in/", "description": "Ayaz Mirza | Data Engineer"},
-  {"group": "Sites", "title": "Engineering meets imagination", "href": "https://www.ayazmirza.tech/", "description": "Ayaz Mirza | Engineering Meets Imagination"},
-  {"group": "Sites", "title": "Ayaz Mirza · Consultant", "href": "https://ayazmirza.me/", "description": "Ayaz Mirza — Senior Consultant & Data Engineer"},
   {"group": "Sites", "title": "DataPort", "href": "https://ayaz-dataport.vercel.app/", "description": "Ayaz Mirza · Data Engineer"},
   {"group": "Sites", "title": "Google-style portfolio", "href": "https://ayaz-mirzagoogle.vercel.app/", "description": "Ayaz Mirza — Data Engineer | ETL | Cloud | Automation"},
   {"group": "Sites", "title": "Google search theme", "href": "https://ayazmirza-google-theme.vercel.app/", "description": "Ayaz Mirza — Data Engineer | ETL | Cloud | Automation"},
