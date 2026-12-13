@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ArrowUpRight,
   BookOpen,
@@ -22,9 +22,13 @@ import {
   Sun,
   TerminalSquare,
   Twitter,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import image from './assets/profile.png';
+import { isSoundOn, setSound, sfx } from './sfx';
+import { isMusicOn, isPlaying, setMusic, subscribe } from './music';
 
 const EMAIL = 'ayazmirza54@gmail.com';
 
@@ -112,7 +116,34 @@ function hostOf(href: string) {
   return new URL(href).hostname.replace(/^www\./, '');
 }
 
-function LinkRow({ item, variant = 'default', index = 0 }: { item: LinkItem; variant?: 'default' | 'featured'; index?: number }) {
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Counts from the previous value to the new one; reduced-motion users see the final value. */
+function useCountUp(target: number, ms = 400) {
+  const [value, setValue] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (prefersReducedMotion()) { from.current = target; setValue(target); return; }
+    const start = performance.now(), a = from.current;
+    let raf = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / ms);
+      const v = Math.round(a + (target - a) * (1 - (1 - k) ** 3));
+      setValue(v);
+      from.current = v;
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return value;
+}
+
+function EqBars() {
+  return <span className="eq" aria-hidden="true"><i /><i /><i /><i /></span>;
+}
+
+function LinkRow({ item, variant = 'default', index = 0 }: { item: LinkItem; variant?: 'default' | 'featured' | 'row'; index?: number }) {
   const Icon = item.icon;
   const isLocal = item.href.startsWith('/');
 
@@ -129,7 +160,7 @@ function LinkRow({ item, variant = 'default', index = 0 }: { item: LinkItem; var
         <small>{item.description}</small>
       </span>
       <span className="link__host">{hostOf(item.href)}</span>
-      {isLocal ? <Download className="link__arrow" size={17} aria-hidden="true" /> : <ArrowUpRight className="link__arrow" size={17} aria-hidden="true" />}
+      {isLocal ? <Download className="link__arrow link__arrow--down" size={17} aria-hidden="true" /> : <ArrowUpRight className="link__arrow" size={17} aria-hidden="true" />}
     </a>
   );
 }
@@ -139,6 +170,38 @@ function App() {
   const [filter, setFilter] = useState<(typeof filters)[number]>('All');
   const [query, setQuery] = useState('');
   const [toast, setToast] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [soundOn, setSoundOn] = useState(isSoundOn);
+  const musicOn = useSyncExternalStore(subscribe, isMusicOn);
+  const musicPlaying = useSyncExternalStore(subscribe, isPlaying);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!copied) return;
+    const id = window.setTimeout(() => setCopied(false), 1500);
+    return () => window.clearTimeout(id);
+  }, [copied]);
+
+  // Ctrl/⌘+K or "/" jumps to project search.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement).closest('input, textarea');
+      if ((e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSound(next);
+    setSoundOn(next);
+    sfx.click(); // plays only when turning on — confirms the new state
+  };
 
   useEffect(() => {
     if (!toast) return;
@@ -154,11 +217,12 @@ function App() {
         (!q || `${p.title} ${p.description} ${p.category}`.toLowerCase().includes(q)),
     );
   }, [filter, query]);
+  const shownCount = useCountUp(visibleProjects.length);
 
   const copyEmail = async () => {
     try {
       await navigator.clipboard.writeText(EMAIL);
-      setToast('Email copied to clipboard');
+      setCopied(true);
     } catch {
       window.location.href = `mailto:${EMAIL}`;
     }
@@ -186,12 +250,21 @@ function App() {
     <div className="page">
       <div className="backdrop" aria-hidden="true" />
 
-      <div className="toolbar">
-        <button className="icon-btn" onClick={sharePage} aria-label="Share this page"><Share2 size={17} /></button>
-        <button className="icon-btn" onClick={toggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
-          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-        </button>
-      </div>
+      <header className="topbar">
+        <a className="mark" href="https://www.ayazmirza54.in/" target="_blank" rel="noreferrer">ayaz<span>/links</span></a>
+        <div className="toolbar">
+          <button className="icon-btn" onClick={sharePage} aria-label="Share this page" data-sfx="pop"><Share2 size={17} /></button>
+          <button className="icon-btn" onClick={toggleTheme} aria-label="Dark theme" aria-pressed={theme === 'dark'} data-sfx="whoosh">
+            <span className="morph" key={theme}>{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</span>
+          </button>
+          <button className="icon-btn" onClick={() => setMusic(!musicOn)} aria-label="Lofi music" aria-pressed={musicOn} data-playing={musicPlaying} data-sfx="none" title="Lofi music">
+            <EqBars />
+          </button>
+          <button className="icon-btn" onClick={toggleSound} aria-label="Sound effects" aria-pressed={soundOn} data-sfx="none" title="Sound effects">
+            <span className="morph" key={String(soundOn)}>{soundOn ? <Volume2 size={17} /> : <VolumeX size={17} />}</span>
+          </button>
+        </div>
+      </header>
 
       <main className="column">
         <header className="profile">
@@ -217,26 +290,30 @@ function App() {
 
         <section aria-label="Featured" className="stack">
           {featured.map((item, i) => <LinkRow key={item.title} item={item} variant="featured" index={i} />)}
-          <button className="link link--action" style={{ '--i': 2 } as React.CSSProperties} onClick={copyEmail}>
+          <button className="link link--action" style={{ '--i': 2 } as React.CSSProperties} onClick={copyEmail} data-sfx="blip" aria-label={`Copy email address ${EMAIL}`}>
             <span className="link__icon" aria-hidden="true"><Mail size={18} strokeWidth={1.8} /></span>
             <span className="link__copy">
               <strong>Say hello</strong>
               <small>{EMAIL}</small>
             </span>
-            <Copy className="link__arrow" size={16} aria-hidden="true" />
+            <span className={`copy-state${copied ? ' copy-state--done' : ''}`} aria-live="polite">
+              <span className="morph" key={String(copied)}>{copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}</span>
+              {copied ? 'Copied' : 'Copy'}
+            </span>
           </button>
         </section>
 
         <section aria-labelledby="projects-title" className="block">
           <div className="block__head">
             <h2 id="projects-title">Projects &amp; experiments</h2>
-            <span className="count">{visibleProjects.length}/{projects.length}</span>
+            <span className="count" aria-label={`${visibleProjects.length} of ${projects.length} projects`}>{shownCount}/{projects.length}</span>
           </div>
 
           <div className="controls">
             <label className="search">
               <Search size={15} aria-hidden="true" />
               <input
+                ref={searchRef}
                 type="search"
                 placeholder="Search projects"
                 value={query}
@@ -246,16 +323,17 @@ function App() {
               {query && (
                 <button type="button" onClick={() => setQuery('')} aria-label="Clear search"><X size={14} /></button>
               )}
+              {!query && <kbd className="kbd" aria-hidden="true">/</kbd>}
             </label>
             <div className="chips" role="group" aria-label="Filter by category">
               {filters.map((f) => (
-                <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>
+                <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)} data-sfx="tick">{f}</button>
               ))}
             </div>
           </div>
 
           <div className="stack">
-            {visibleProjects.map((item, i) => <LinkRow key={item.title} item={item} index={i} />)}
+            {visibleProjects.map((item, i) => <LinkRow key={item.title} item={item} variant="row" index={i} />)}
             {visibleProjects.length === 0 && (
               <p className="empty">
                 Nothing matches “{query}”.{' '}
@@ -268,7 +346,7 @@ function App() {
         <section aria-labelledby="elsewhere-title" className="block">
           <div className="block__head"><h2 id="elsewhere-title">Elsewhere</h2></div>
           <div className="stack">
-            {elsewhere.map((item, i) => <LinkRow key={item.title} item={item} index={i} />)}
+            {elsewhere.map((item, i) => <LinkRow key={item.title} item={item} variant="row" index={i} />)}
           </div>
         </section>
 
