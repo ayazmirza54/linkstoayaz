@@ -7,6 +7,7 @@ import {
   Download,
   Github,
   Linkedin,
+  Link2,
   Mail,
   Moon,
   Search,
@@ -18,6 +19,8 @@ import {
   X,
 } from 'lucide-react';
 import portrait from './assets/profile.png';
+import hero from './assets/hero-1672.webp';
+import heroSmall from './assets/hero-836.webp';
 import { isSoundOn, setSound, sfx } from './sfx';
 import { isMusicOn, isPlaying, setMusic, subscribe } from './music';
 
@@ -32,6 +35,17 @@ const socials: { label: string; href: string; icon: Icon }[] = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/ayazmirza54/', icon: Linkedin },
   { label: 'X', href: 'https://x.com/ayazmirza54', icon: Twitter },
   { label: 'Dev.to', href: 'https://dev.to/ayazmirza54', icon: BookOpen },
+  { label: 'Email', href: `mailto:${EMAIL}`, icon: Mail },
+];
+
+// Clickable areas over the icons drawn in the hero image, as % of the 1672×941 picture.
+// Mouse-only extras: the real, keyboard-reachable links live in the profile card.
+const heroSpots: { label: string; href?: string; left: number; top: number; width: number; height: number }[] = [
+  { label: 'GitHub', href: 'https://github.com/ayazmirza54', left: 62.6, top: 51.4, width: 4.2, height: 7.4 },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/ayazmirza54/', left: 68.6, top: 51.4, width: 4.2, height: 7.4 },
+  { label: 'X', href: 'https://x.com/ayazmirza54', left: 80.8, top: 51.4, width: 4.2, height: 7.4 },
+  { label: 'Copy page link', left: 86.8, top: 51.4, width: 4.2, height: 7.4 },
+  { label: 'Copy page link', left: 62.8, top: 42.8, width: 27.4, height: 5.6 },
 ];
 
 const groups: Group[] = ['Sites', 'AI', 'Dev tools', 'Web & fun', 'Elsewhere'];
@@ -70,7 +84,7 @@ type Theme = 'light' | 'dark';
 
 function readStoredTheme(): Theme | null {
   try {
-    const value = localStorage.getItem('theme');
+    const value = localStorage.getItem('theme-v2');
     return value === 'light' || value === 'dark' ? value : null;
   } catch {
     return null;
@@ -79,14 +93,14 @@ function readStoredTheme(): Theme | null {
 
 function useTheme() {
   const [theme, setTheme] = useState<Theme>(
-    () => readStoredTheme() ?? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
+    () => readStoredTheme() ?? 'dark', // night by default, to match the hero
   );
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#111412' : '#efeadf');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0d0a1c' : '#f3effd');
     try {
-      localStorage.setItem('theme', theme);
+      localStorage.setItem('theme-v2', theme);
     } catch {
       /* storage unavailable — theme still applies for this visit */
     }
@@ -189,6 +203,15 @@ function App() {
   }, [filter, query]);
   const shownCount = useCountUp(visible.length);
 
+  const copyPageLink = async () => {
+    try {
+      await navigator.clipboard.writeText('https://linkstoayaz.vercel.app/');
+      setToast('Page link copied');
+    } catch {
+      setToast('linkstoayaz.vercel.app');
+    }
+  };
+
   const toggleSound = () => {
     const next = !soundOn;
     setSound(next);
@@ -229,13 +252,16 @@ function App() {
   return (
     <div className="page">
       <a className="skip" href="#index">Skip to links</a>
+      <div className="sky" aria-hidden="true" />
 
       <header className="topbar">
-        <a className="mark" href="https://www.ayazmirza54.in/" {...ext}>ayaz<span>/links</span></a>
+        <a className="logo" href="https://www.ayazmirza54.in/" {...ext} aria-label="Ayaz Mirza — portfolio">
+          <span className="logo__br">[</span>ayaz<span className="logo__br">]</span><span className="cursor">_</span>
+        </a>
         <div className="toolbar">
           <button className="icon-btn" onClick={sharePage} aria-label="Share this page" data-sfx="pop"><Share2 size={17} /></button>
           <button className="icon-btn" onClick={toggleTheme} aria-label="Dark theme" aria-pressed={theme === 'dark'} data-sfx="whoosh">
-            <span className="morph" key={theme}>{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</span>
+            <span className="morph" key={theme}>{theme === 'dark' ? <Moon size={17} /> : <Sun size={17} />}</span>
           </button>
           <button className="icon-btn" onClick={() => setMusic(!musicOn)} aria-label="Lofi music" aria-pressed={musicOn} data-playing={musicPlaying} data-sfx="none" title="Lofi music">
             <EqBars />
@@ -247,138 +273,167 @@ function App() {
       </header>
 
       <div className="shell">
-        <aside className="masthead" aria-labelledby="name">
-          <p className="kicker reveal" style={stagger(0)}>
-            <span>The links issue</span>
-            <span>Nº 54</span>
-          </p>
+        <figure className="hero reveal">
+          <img
+            src={hero}
+            srcSet={`${heroSmall} 836w, ${hero} 1672w`}
+            sizes="(min-width: 1212px) 1180px, calc(100vw - 32px)"
+            width={1672}
+            height={941}
+            fetchPriority="high"
+            alt="Pixel-art illustration of Ayaz leaning back at his desk at night, a laptop glowing beside a lamp and a stack of books labelled Dev, AI, Cloud, Linux and DevOps, under the title Links to Ayaz — all my links, one place."
+          />
+          <span className="hero__lamp" aria-hidden="true" />
+          <span className="hero__stars" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
+          <div className="hero__spots" aria-hidden="true">
+            {heroSpots.map((s, i) => {
+              const style = { left: `${s.left}%`, top: `${s.top}%`, width: `${s.width}%`, height: `${s.height}%` };
+              return s.href
+                ? <a key={i} className="spot" href={s.href} tabIndex={-1} title={s.label} style={style} {...ext} />
+                : <button key={i} type="button" className="spot" tabIndex={-1} title={s.label} style={style} onClick={copyPageLink} data-sfx="blip" />;
+            })}
+          </div>
+        </figure>
 
-          <h1 id="name" className="name">
-            <span className="name__line"><span style={stagger(1)}>Ayaz</span></span>
-            <span className="name__line"><em style={stagger(2)}>Mirza.</em></span>
-          </h1>
+        <div className="layout">
+          <aside className="profile card reveal" style={stagger(1)} aria-labelledby="name">
+            <div className="profile__top">
+              <span className="avatar">
+                <img src={portrait} alt="Portrait of Ayaz Mirza" width={64} height={64} />
+                <span className="avatar__dot" title="Open to opportunities" />
+              </span>
+              <div>
+                <h1 id="name">Ayaz Mirza</h1>
+                <p className="profile__role">Data Engineer · Senior Consultant</p>
+              </div>
+            </div>
 
-          <p className="deck reveal" style={stagger(3)}>
-            Data engineer and senior consultant. I build data pipelines on the cloud by day, and AI tools and
-            small web experiments on weekends.
-          </p>
+            <p className="profile__deck">
+              Data pipelines on the cloud by day. AI tools and small web experiments after hours.
+            </p>
 
-          <div className="byline reveal" style={stagger(4)}>
-            <img src={portrait} alt="Portrait of Ayaz Mirza" width={56} height={56} />
-            <dl>
-              <div><dt className="sr-only">Location</dt><dd>Lucknow, India · <time>{time}</time> IST</dd></div>
+            <dl className="profile__meta">
+              <div><dt className="sr-only">Location</dt><dd>Lucknow, IN · <time>{time}</time> IST</dd></div>
               <div><dt className="sr-only">Status</dt><dd className="status"><span className="status__dot" aria-hidden="true" /> Open to opportunities</dd></div>
             </dl>
-          </div>
 
-          <div className="actions reveal" style={stagger(5)}>
-            <a className="btn btn--primary" href="https://www.ayazmirza54.in/" {...ext}>
-              Portfolio <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-            <a className="btn" href="/AyazResume.pdf" download="Ayaz_Mirza_Resume.pdf">
-              Résumé <Download size={17} aria-hidden="true" />
-            </a>
-            <button className="email" onClick={copyEmail} data-sfx="blip" aria-label={`Copy email address ${EMAIL}`}>
-              <Mail size={16} aria-hidden="true" />
-              <span className="email__addr">{EMAIL}</span>
-              <span className={`email__state${copied ? ' email__state--done' : ''}`} aria-live="polite">
-                <span className="morph" key={String(copied)}>{copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}</span>
-                {copied ? 'Copied' : 'Copy'}
-              </span>
-            </button>
-          </div>
-
-          <nav className="socials reveal" style={stagger(6)} aria-label="Social profiles">
-            {socials.map(({ label, href, icon: SocialIcon }) => (
-              <a key={label} href={href} {...ext}>
-                <SocialIcon size={15} strokeWidth={1.8} aria-hidden="true" />
-                <span className="hl">{label}</span>
+            <div className="actions">
+              <a className="btn btn--primary" href="https://www.ayazmirza54.in/" {...ext}>
+                Portfolio <ArrowUpRight size={18} aria-hidden="true" />
               </a>
-            ))}
-          </nav>
-        </aside>
+              <a className="btn" href="/AyazResume.pdf" download="Ayaz_Mirza_Resume.pdf">
+                Résumé <Download size={17} aria-hidden="true" />
+              </a>
+              <button className="email" onClick={copyEmail} data-sfx="blip" aria-label={`Copy email address ${EMAIL}`}>
+                <span className="email__addr">{EMAIL}</span>
+                <span className={`email__state${copied ? ' email__state--done' : ''}`} aria-live="polite">
+                  <span className="morph" key={String(copied)}>{copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}</span>
+                  {copied ? 'Copied' : 'Copy'}
+                </span>
+              </button>
+            </div>
 
-        <main id="index" className="index" aria-labelledby="index-title">
-          <div className="index__head reveal" style={stagger(3)}>
-            <h2 id="index-title">Index</h2>
-            <span className="count" aria-label={`${visible.length} of ${entries.length} links shown`}>
-              {String(shownCount).padStart(2, '0')} / {entries.length}
-            </span>
-          </div>
-
-          <div className="controls reveal" style={stagger(4)}>
-            <label className="search">
-              <Search size={16} aria-hidden="true" />
-              <input
-                ref={searchRef}
-                type="search"
-                placeholder="Search sites, projects, tools"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Escape') setQuery(''); }}
-                aria-label="Search links"
-              />
-              {query
-                ? <button type="button" onClick={() => setQuery('')} aria-label="Clear search"><X size={14} /></button>
-                : <kbd className="kbd" aria-hidden="true">/</kbd>}
-            </label>
-            <div className="tabs" role="group" aria-label="Filter by section">
-              {(['All', ...groups] as const).map((g) => (
-                <button key={g} type="button" className="tab" aria-pressed={filter === g} onClick={() => setFilter(g)} data-sfx="tick">
-                  {g}
-                  <sup>{g === 'All' ? entries.length : entries.filter((e) => e.group === g).length}</sup>
-                </button>
+            <nav className="socials" aria-label="Social profiles">
+              {socials.map(({ label, href, icon: SocialIcon }) => (
+                <a key={label} href={href} aria-label={label} title={label} {...(!href.startsWith('mailto:') && ext)}>
+                  <SocialIcon size={19} strokeWidth={1.8} aria-hidden="true" />
+                </a>
               ))}
-            </div>
-          </div>
+              <button type="button" onClick={copyPageLink} aria-label="Copy page link" title="Copy page link" data-sfx="blip">
+                <Link2 size={19} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </nav>
 
-          {groups.map((g) => {
-            const items = visible.filter((e) => e.group === g);
-            if (!items.length) return null;
-            return (
-              <section key={g} className="group" aria-labelledby={`g-${g}`}>
-                <div className="group__head">
-                  <h3 id={`g-${g}`}>{g}</h3>
-                  <span>{items.length}</span>
-                </div>
-                <ol className="entries">
-                  {items.map((e) => {
-                    n += 1;
-                    return (
-                      <li key={e.title} style={stagger(n)}>
-                        <a className="entry" href={e.href} {...ext}>
-                          <span className="entry__no" aria-hidden="true">{String(n).padStart(2, '0')}</span>
-                          <span className="entry__main">
-                            <span className="entry__title"><span className="hl">{e.title}</span></span>
+            <button className="radio" onClick={() => setMusic(!musicOn)} aria-pressed={musicOn} data-playing={musicPlaying} data-sfx="none">
+              <EqBars />
+              <span className="radio__label">Lofi radio</span>
+              <span className="radio__state">{musicPlaying ? 'on air' : musicOn ? 'tap to resume' : 'off'}</span>
+            </button>
+          </aside>
+
+          <main id="index" className="index" aria-labelledby="index-title">
+            <div className="index__head reveal" style={stagger(2)}>
+              <h2 id="index-title"><span className="prompt" aria-hidden="true">&gt;</span> links<span className="cursor" aria-hidden="true">_</span></h2>
+              <span className="count" aria-label={`${visible.length} of ${entries.length} links shown`}>
+                {String(shownCount).padStart(2, '0')}/{entries.length}
+              </span>
+            </div>
+
+            <div className="controls reveal" style={stagger(3)}>
+              <label className="search">
+                <span className="search__prompt" aria-hidden="true">$</span>
+                <Search size={16} aria-hidden="true" />
+                <input
+                  ref={searchRef}
+                  type="search"
+                  placeholder="search sites, projects, tools"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Escape') setQuery(''); }}
+                  aria-label="Search links"
+                />
+                {query
+                  ? <button type="button" onClick={() => setQuery('')} aria-label="Clear search"><X size={14} /></button>
+                  : <kbd className="kbd" aria-hidden="true">/</kbd>}
+              </label>
+              <div className="tabs" role="group" aria-label="Filter by section">
+                {(['All', ...groups] as const).map((g) => (
+                  <button key={g} type="button" className="tab" data-group={g} aria-pressed={filter === g} onClick={() => setFilter(g)} data-sfx="tick">
+                    {g}
+                    <span className="tab__n">{g === 'All' ? entries.length : entries.filter((e) => e.group === g).length}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {groups.map((g) => {
+              const items = visible.filter((e) => e.group === g);
+              if (!items.length) return null;
+              return (
+                <section key={g} className="group" data-group={g} aria-labelledby={`g-${g}`}>
+                  <div className="group__head">
+                    <h3 id={`g-${g}`}>{g}</h3>
+                    <span>{items.length}</span>
+                  </div>
+                  <ol className="entries">
+                    {items.map((e) => {
+                      n += 1;
+                      return (
+                        <li key={e.title} style={stagger(n)}>
+                          <a className="entry" href={e.href} {...ext}>
+                            <span className="entry__top">
+                              <span className="entry__no" aria-hidden="true">{String(n).padStart(2, '0')}</span>
+                              <span className="entry__host">{hostOf(e.href)}</span>
+                              <ArrowUpRight className="entry__arrow" size={17} aria-hidden="true" />
+                            </span>
+                            <span className="entry__title">{e.title}</span>
                             <span className="entry__desc">{e.description}</span>
-                          </span>
-                          <span className="entry__host">{hostOf(e.href)}</span>
-                          <ArrowUpRight className="entry__arrow" size={18} aria-hidden="true" />
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </section>
-            );
-          })}
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+              );
+            })}
 
-          {visible.length === 0 && (
-            <p className="empty">
-              Nothing matches “{query}”. <button type="button" onClick={reset}>Show everything</button>
-            </p>
-          )}
+            {visible.length === 0 && (
+              <p className="empty">
+                No match for “{query}”. <button type="button" onClick={reset}>Show everything</button>
+              </p>
+            )}
 
-          <footer className="colophon">
-            <p className="colophon__cta">Have a data problem or an idea worth building?</p>
-            <a className="colophon__mail" href={`mailto:${EMAIL}`}><span className="hl">Write to me</span> <ArrowUpRight size={22} aria-hidden="true" /></a>
-            <div className="colophon__meta">
-              <span>© {new Date().getFullYear()} Ayaz Mirza</span>
-              <span>Set in Bodoni Moda, Geist &amp; Geist Mono · Sound &amp; music made live in your browser</span>
-              <span>Press <kbd>/</kbd> to search</span>
-            </div>
-          </footer>
-        </main>
+            <footer className="colophon card">
+              <p className="colophon__cta">Have a data problem or an idea worth building?</p>
+              <a className="colophon__mail" href={`mailto:${EMAIL}`}>Write to me <ArrowUpRight size={20} aria-hidden="true" /></a>
+              <div className="colophon__meta">
+                <span>© {new Date().getFullYear()} Ayaz Mirza</span>
+                <span>Made after dark in Lucknow · lofi generated live in your browser</span>
+                <span>Press <kbd>/</kbd> to search</span>
+              </div>
+            </footer>
+          </main>
+        </div>
       </div>
 
       <div className={`toast${toast ? ' toast--show' : ''}`} role="status" aria-live="polite">
